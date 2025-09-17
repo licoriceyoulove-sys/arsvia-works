@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 任意の下地 */
+:root { color-scheme: light; }
+html, body, #root { height: 100%; }
+body {
+  color: #374037;
+  background-color: #C3DBC5;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
