@@ -14,10 +14,9 @@ import type { Variants } from "framer-motion";
  * - Q&A（アコーディオン）
  * - 【追加】一言メッセージに固定背景画像（パララックス風）
  * - 【追加】各メニューのフルスクリーン詳細モーダル（上半分=ヘッダー＋本文 / 下半分=画像）
- * - 【追加】各メニューの途中（グループ見出し・各行）にも「詳細」ボタンを設置可能
  */
 
-// ======================= 設定 =======================
+ // ======================= 設定 =======================
 const COMPANY_NAME = "";
 const RESERVE_URL = "https://b.hpr.jp/kr/hp/H000170177";
 
@@ -40,7 +39,7 @@ const diaryPosts = [
 ];
 
 // 一言メッセージ：固定背景画像（任意で差し替え可）
-const messageBg = withBase("assets/message-bg.jpg"); // 画像を置かない場合は空文字でもOK
+const messageBg = withBase("assets/message.png"); // 画像を置かない場合は空文字でもOK
 const SOFT_EASE: [number, number, number, number] = [0.25, 0.8, 0.25, 1];
 
 const HeaderHeight = 64; // px
@@ -54,13 +53,18 @@ const navItems = [
 ];
 
 /* ======================= 型 ======================= */
-export type MenuItem = { label: string; price: string; note?: string; /** この行に詳細ボタンを出したい場合のキー */ detailTitle?: string };
-export type MenuGroup = { name: string; items: MenuItem[]; /** グループ見出しの右側に詳細ボタンを出す場合のキー */ detailTitle?: string };
+export type MenuItem = { label: string; price: string; note?: string };
+
+/** 各グループ末尾に「メニュー詳細」ボタンを置くためのターゲット名（menuDetailMap のキー）を追加 */
+export type MenuGroup = { name: string; items: MenuItem[]; detailTarget?: string };
+
+/** カテゴリ下部の「メニュー詳細」を隠したい場合のフラグを追加（例：オイルボディ、マタニティ） */
 export type MenuCategory = {
   title: string;
   description?: string;
-  items?: MenuItem[];   // 従来互換（中カテゴリなし）
-  groups?: MenuGroup[]; // 新規：中カテゴリ（内訳）
+  items?: MenuItem[];      // 従来互換（中カテゴリなし）
+  groups?: MenuGroup[];    // 新規：中カテゴリ（内訳）
+  hideCategoryDetail?: boolean;
 };
 
 /** 画像のズーム＆表示位置調整用（% 指定のパン＋scale） */
@@ -84,48 +88,47 @@ type MenuDetail = {
 const menuDetailMap: Record<string, MenuDetail> = {
   "ドライヘッドスパ": {
     description:
-      "水もオイルも使わないヘッドスパです。そのままでもお受けいただけますがお着替えもご用意しております。眠りを誘う心地よさをぜひ体験してください。",
+      "水もオイルも使わないヘッドスパです。\nそのままでもお受けいただけますが\nお着替えもご用意しております。\n眠りを誘う心地よさをぜひ体験してください。",
     image: withBase("assets/headSpaImg.jpg"),
     lineHeight: 1.9,
     imageTransform: { scale: 1.08, x: 0, y: -6, objectFit: "cover" },
   },
   "英国式リフレクソロジー": {
     description:
-      "足裏にある、お体の様々な器官へ影響のある反射区を指などを使って刺激していきます。『足裏は痛い』というイメージをお持ちの方にこそ、ぜひ味わって頂きたい奥深い心地よさです。",
+      "足裏にある、お体の様々な器官へ影響のある反射区を\n指などを使って刺激していきます。\n足裏は痛いというイメージをお持ちの方にこそ、\nぜひ味わって頂きたい奥深い心地よさです。",
     image: withBase("assets/engRefleImg.jpg"),
     imageTransform: { scale: 1.05, x: 2, y: 0 },
   },
   "ボディケア": {
     description:
-      "服を着たまま、全身をしっかり揉みほぐします。オイルなどは苦手、という方にもおすすめです。ゆったりとした施術着もご用意しております。",
+      "服を着たまま、全身をしっかり揉みほぐします。\nオイルなどは苦手、という方にもおすすめです。\nゆったりとした施術着もご用意しております。",
     image: withBase("assets/bodyCareImg.jpg"),
   },
-  // ▼『途中の詳細』で使う想定のキー
-  "オイルボディハワイアンロミロミ": {
+  "オイルボディ\nアロマテラピートリートメント": {
     description:
-      "その昔、ハワイの王族や貴族の健康・美容法として用いられてきた贅沢なトリートメントです。ホットストーンも併用し、温めながらほぐしていきます。※50分コースのみホットストーンはついておりません。",
-    image: withBase("assets/romiromiImg.jpg"),
-  },
-  "オイルボディアロマテラピートリートメント": {
-    description:
-      "アロマの香りによるリラクゼーション効果とオイルトリートメントによる相乗効果が期待できます。アロマはご体調や気分に合わせてブレンド致します。心地良いホットストーン付きです。（ショートコースのみ対象外）",
+      "アロマの香りによるリラクゼーション効果と\nオイルトリートメントによる相乗効果が期待できます。\nアロマはご体調や気分に合わせてブレンド致します。\n心地良いホットストーン付きです。\nショートコースのみホットストーンはついておりません。",
     image: withBase("assets/aromaImg.jpg"),
     imageTransform: { scale: 1.12, y: -4 },
   },
+  "オイルボディ\nハワイアンロミロミ": {
+    description:
+      "その昔、ハワイの王族や貴族の健康・美容法として\n用いられてきた贅沢なトリートメントです。\nホットストーンも併用し、温めながらほぐしていきます。\n※50分コースのみホットストーンはついておりません。",
+    image: withBase("assets/romiromiImg.jpg"),
+  },
   "インディバ": {
     description:
-      "インディバとは、スペインの物理学者であるホセ・カルベット博士が開発した『高周波温熱機器』です。体内温度を上げ、血液やリンパの流れを改善し、免疫・代謝アップに寄与します。",
+      "インディバとは、スペインの物理学者である\nホセ・カルベット博士が開発した「高周波温熱機器」です。\n通常、外部からは温めることのできない身体内部に\n電磁波エネルギーを利用して摩擦熱を発生させ\n体内温度を上げることによって血液やリンパの流れを改善し、\n免疫や代謝アップに大きな力を発揮します。",
     image: withBase("assets/indivaImg.jpg"),
     imageTransform: { scale: 1.06, x: -2, y: 1 },
   },
   "マタニティリフレ": {
     description:
-      "マタニティの方のためのリフレクソロジーです。ご懐妊直後から、予定日当日までお受け頂けます。経験豊富なスタッフが子宮や婦人科系の反射区を外して施術します。※同意書に記入をお願いしております。",
+      "マタニティの方のためのリフレクソロジーです。\nご懐妊直後から、予定日当日までお受け頂けます。\nマタニティーコースは経験豊富なベテランスタッフが\n子宮や婦人科系の反射区を外して施術を行います。\n※同意書に記入を御願いしております。",
     image: withBase("assets/maternityImg.jpg"),
   },
   "マタニティボディ": {
     description:
-      "マタニティの方のためのボディケアです。ご懐妊直後から、予定日当日までお受け頂けます。経験豊富なスタッフが施術を行いますので安心してお受けください。※同意書に記入をお願いしております。",
+      "マタニティの方のためのボディケアです。\nご懐妊直後から、予定日当日までお受け頂けます。\nマタニティコースは経験豊富なベテランスタッフが\n施術を行いますので安心してお受けください。\n※同意書に記入を御願いしております。",
     image: withBase("assets/maternityImg.jpg"),
   },
   "オプション": {
@@ -138,8 +141,7 @@ const menuDetailMap: Record<string, MenuDetail> = {
 
 // 万一辞書にないタイトルでも動くように
 const defaultDetail = (title: string): MenuDetail => ({
-  description: `${title}の詳細は準備中です。
-ご希望・お悩みに合わせた施術をご提案します。`,
+  description: `${title}の詳細は準備中です。\nご希望・お悩みに合わせた施術をご提案します。`,
   image: withBase("assets/light.jpg"),
   lineHeight: 1.9,
 });
@@ -150,8 +152,7 @@ const menuData: MenuCategory[] = [
   {
     title: "ドライヘッドスパ",
     groups: [
-      {
-        name: "", items: [
+      { name: "", items: [
           { label: "30分", price: "￥3,840" },
           { label: "50分", price: "￥6,100" },
         ]
@@ -161,8 +162,7 @@ const menuData: MenuCategory[] = [
   {
     title: "英国式リフレクソロジー",
     groups: [
-      {
-        name: "", items: [
+      { name: "", items: [
           { label: "45分", price: "￥5,980" },
           { label: "60分", price: "￥8,500" },
           { label: "90分", price: "￥11,940" },
@@ -177,8 +177,7 @@ const menuData: MenuCategory[] = [
   {
     title: "ボディケア",
     groups: [
-      {
-        name: "", items: [
+      { name: "", items: [
           { label: "60分", price: "￥7,880" },
           { label: "90分", price: "￥11,340" },
           { label: "120分", price: "￥14,490" },
@@ -188,56 +187,57 @@ const menuData: MenuCategory[] = [
     ],
   },
 
-  // 左下（マタニティ）
+  // 左下（マタニティ） — カテゴリ下部の詳細は非表示、各グループ末尾に設置
   {
     title: "マタニティ",
+    hideCategoryDetail: true,
     groups: [
-      {
-        name: "リフレクソロジー", detailTitle: "マタニティリフレ", items: [
+      { name: "リフレクソロジー",
+        items: [
           { label: "30分", price: "￥4,180" },
           { label: "30分", price: "￥4,680" },
           { label: "60分", price: "￥8,700" },
           { label: "90分", price: "￥12,440" },
-        ]
+        ],
+        detailTarget: "マタニティリフレ",
       },
-      {
-        name: "ボディケア", detailTitle: "マタニティボディ", items: [
+      { name: "ボディケア",
+        items: [
           { label: "45分", price: "￥6,200" },
           { label: "60分", price: "￥8,150" },
           { label: "90分", price: "￥11,700" },
-        ]
+        ],
+        detailTarget: "マタニティボディ",
       },
       {
-        name: "ボディケア＋リフレクソロジー", items: [
-          { label: "90分", price: "￥12,000" },
-        ]
+        name: "ボディケア＋リフレクソロジー",
+        items: [{ label: "90分", price: "￥12,000" }],
       },
     ],
   },
 
-  // 右上（同料金の2メニュー＋延長）
+  // 右上（オイルボディ） — カテゴリ下部の詳細は非表示、各グループ末尾に設置
   {
     title: "オイルボディ",
+    hideCategoryDetail: true,
     groups: [
-      {
-        name: "ハワイアン ロミロミ", detailTitle: "オイルボディハワイアンロミロミ", items: [
+      { name: "ハワイアン ロミロミ",
+        items: [
           { label: "50分", price: "￥7,500" },
           { label: "80分", price: "￥11,520" },
           { label: "110分", price: "￥15,180" },
-        ]
+        ],
+        detailTarget: "オイルボディハワイアンロミロミ",
       },
-      {
-        name: "アロマテラピー トリートメント", detailTitle: "オイルボディアロマテラピートリートメント", items: [
+      { name: "アロマテラピー トリートメント",
+        items: [
           { label: "50分", price: "￥7,500" },
           { label: "80分", price: "￥11,520" },
           { label: "110分", price: "￥15,180" },
-        ]
+        ],
+        detailTarget: "オイルボディアロマテラピートリートメント",
       },
-      {
-        name: "オイルボディ延長", items: [
-          { label: "15分", price: "￥2,300" },
-        ]
-      },
+      { name: "オイルボディ延長", items: [{ label: "15分", price: "￥2,300" }] },
     ],
   },
 
@@ -245,8 +245,7 @@ const menuData: MenuCategory[] = [
   {
     title: "インディバ",
     groups: [
-      {
-        name: "", items: [
+      { name: "", items: [
           { label: "60分", price: "￥9,750" },
           { label: "90分", price: "￥14,040" },
           { label: "120分", price: "￥17,940" },
@@ -459,20 +458,15 @@ export default function RelaxationSalonSite() {
                   minHeight: "56vh",
                   backgroundColor: "#C3DBC5",
                   backgroundImage: messageBg ? `url(${messageBg})` : undefined,
-                  backgroundSize: "cover",
+                  backgroundSize: "contain",
                   backgroundPosition: "center",
                   backgroundRepeat: "no-repeat",
                   backgroundAttachment: messageBg ? ("fixed" as const) : undefined,
                 }}
               >
-                {/* 読みやすさ向上のための薄いオーバーレイ（必要に応じて濃さ調整） */}
-                {messageBg && (
-                  <div className="pointer-events-none absolute inset-0 bg-black/20" aria-hidden />
-                )}
-
                 <div className="relative z-10 w-full text-white" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.35)" }}>
                   <OneWordMessageTyping
-                    line1="来てよかった"
+                    line1="「来てよかった」"
                     line2="そう言って頂けるサロンであるために"
                   />
                 </div>
@@ -487,7 +481,9 @@ export default function RelaxationSalonSite() {
                     key={cat.title}
                     category={cat}
                     isOpen={openMenuTitle === cat.title}
-                    onToggle={() => setOpenMenuTitle((prev) => (prev === cat.title ? null : cat.title))}
+                    onToggle={() =>
+                      setOpenMenuTitle((prev) => (prev === cat.title ? null : cat.title))
+                    }
                     onOpenDetail={openDetail}
                   />
                 ))}
@@ -509,7 +505,7 @@ export default function RelaxationSalonSite() {
                   src={withBase("assets/green_01.jpg")}
                   alt="イメージ2"
                   className="absolute left-0 bottom-1 w-[50%] max-w-none h-auto shadow-md object-cover"
-                  style={{ transform: 'translateX(-4%)' }}
+                  style={{ transform: "translateX(-4%)" }}
                 />
               </div>
             </Section>
@@ -599,7 +595,7 @@ export default function RelaxationSalonSite() {
                   <button
                     onClick={() => setDetail(null)}
                     aria-label="閉じる"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-black/5 active:scale-[0.98] transition"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg:black/5 active:scale-[0.98] transition"
                     style={{ color: "#FFF" }}
                   >
                     <X className="h-6 w-6" />
@@ -607,10 +603,10 @@ export default function RelaxationSalonSite() {
                 </div>
 
                 {/* 本文（中央揃え／任意改行／行間可変） */}
-                <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4">
+                <div className="flex-1 overflow-y-auto px-0 sm:px-8 py-4">
                   <p
-                    className="text-center whitespace-pre-line text-sm sm:text-base"
-                    style={{ lineHeight: detail.lineHeight ?? 1.9, color: "#FFF" }}
+                    className="text-center whitespace-pre-line text-[11px] sm:text-base"
+                    style={{ lineHeight: detail.lineHeight ?? 3.9, color: "#FFF" }}
                   >
                     {detail.description}
                   </p>
@@ -678,7 +674,7 @@ export default function RelaxationSalonSite() {
                 <div className="p-4 pt-12">
                   <div className="grid grid-cols-2 gap-2">
                     <a href="tel:0123456789" className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-white/80 shadow hover:bg-white">電話</a>
-                    <a href={RESERVE_URL} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-white/80 shadow hover:bg-white">ネット予約</a>
+                    <a href={RESERVE_URL} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg:white/80 shadow hover:bg-white">ネット予約</a>
                   </div>
                 </div>
                 <button aria-label="メニューを閉じる" className="absolute inset-0 -z-10" onClick={() => setMenuOpen(false)} tabIndex={-1} />
@@ -733,8 +729,10 @@ function Section({
             style={{
               originX: 0,
               willChange: "transform, opacity",
-              WebkitMaskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
-              maskImage: "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
+              maskImage:
+                "linear-gradient(to right, transparent, black 10%, black 90%, transparent)",
             }}
           />
         </div>
@@ -773,20 +771,24 @@ function MenuAccordion3({
   };
 
   const groups = normalizeGroups(category);
-
-  // 下部のセクション詳細ボタンを非表示にする対象
-  const HIDE_SECTION_DETAIL = new Set(["オイルボディ", "マタニティ"]);
-  const showSectionDetail = !HIDE_SECTION_DETAIL.has(category.title);
-
-  // デザイン統一用：詳細ボタンのクラス（セクション末尾と同じ）
-  const detailBtnClass = "inline-flex items-center justify-center px-4 py-2 rounded-mt bg-[#374037] text-white shadow hover:opacity-95 active:scale-[0.99] transition";
+  const anyGroupHasDetail = groups.some((g) => !!g.detailTarget);
 
   return (
-    <div className="bg-[#C3DBC5] border border-emerald-100/70 overflow-hidden" style={{ marginTop: 0 }}>
+    <div
+      className="bg-[#C3DBC5] border border-emerald-100/70 overflow-hidden"
+      style={{ marginTop: 0 }}
+    >
       {/* 大カテゴリ */}
-      <button onClick={onToggle} className="w-full list-none cursor-pointer px-12 py-5 flex items-center justify-between hover:bg-emerald-50">
-        <span className="font-semibold" style={{ fontSize: 18 }}>{category.title}</span>
-        <span className="shrink-0 ml-2" style={{ fontSize: 18 }}>{isOpen ? "－" : "+"}</span>
+      <button
+        onClick={onToggle}
+        className="w-full list-none cursor-pointer px-12 py-5 flex items-center justify-between hover:bg-emerald-50"
+      >
+        <span className="font-semibold" style={{ fontSize: 18 }}>
+          {category.title}
+        </span>
+        <span className="shrink-0 ml-2" style={{ fontSize: 18 }}>
+          {isOpen ? "－" : "+"}
+        </span>
       </button>
 
       <AnimatePresence initial={false}>
@@ -802,40 +804,38 @@ function MenuAccordion3({
             <div className="px-8 text-sm">
               {/* 中カテゴリ（内訳） */}
               {groups.map((grp, gi) => (
-                <div key={(grp.name || "default") + gi} className="pb-2">
+                <div key={(grp.name || "default") + gi}>
                   {grp.name && (
-                    <div className="flex items-center justify-between mt-2">
-                      <h4 className="text-[18px] font-bold opacity-70">{grp.name}</h4>
-                      {grp.detailTitle && (
-                        <button
-                          onClick={() => onOpenDetail(grp.detailTitle!)}
-                          className={detailBtnClass}
-                          style={{ fontSize: 14 }}
-                          aria-label={`${grp.detailTitle} の詳細を開く`}
-                        >
-                          メニュー詳細
-                        </button>
-                      )}
-                    </div>
+                    <h4 className="text-[18px] font-bold opacity-70 mt-2">{grp.name}</h4>
                   )}
+
                   <ul className="divide-y divide-emerald-50">
                     {grp.items.map((it, idx) => (
-                      <li key={idx} className="flex items-center gap-3 py-5 pl-[5.5rem] pr-[1rem]">
-                        <span className="flex-1" style={{ fontSize: 18 }}>{it.label}</span>
-                        <span className="font-semibold" style={{ fontSize: 18 }}>{it.price}</span>
-                        {it.detailTitle && (
-                          <button
-                            onClick={() => onOpenDetail(it.detailTitle!)}
-                            className={`${detailBtnClass} ml-3`}
-                            style={{ fontSize: 14 }}
-                            aria-label={`${it.detailTitle} の詳細を開く`}
-                          >
-                            メニュー詳細
-                          </button>
-                        )}
+                      <li
+                        key={idx}
+                        className="flex items-center justify-between py-5 pl-[5.5rem] pr-[1rem]"
+                      >
+                        <span style={{ fontSize: 18 }}>{it.label}</span>
+                        <span className="font-semibold" style={{ fontSize: 18 }}>
+                          {it.price}
+                        </span>
                       </li>
                     ))}
                   </ul>
+
+                  {/* グループ末尾の詳細ボタン（任意） */}
+                  {grp.detailTarget && (
+                    <div className="p-3 pr-[1rem] text-right">
+                      <button
+                        onClick={() => onOpenDetail(grp.detailTarget!)}
+                        className="inline-flex items-center justify-center px-4 py-2 rounded-mt bg-[#374037] text-white shadow hover:opacity-95 active:scale-[0.99] transition"
+                        style={{ fontSize: 20 }}
+                        aria-label={`${grp.detailTarget}の詳細を表示`}
+                      >
+                        メニュー詳細
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
 
@@ -843,11 +843,12 @@ function MenuAccordion3({
                 <p className="text-xs text-gray-600">{category.description}</p>
               )}
 
-              {showSectionDetail && (
+              {/* カテゴリ下部の詳細ボタン（グループ詳細を使う場合は非表示） */}
+              {!category.hideCategoryDetail && !anyGroupHasDetail && (
                 <div className="p-3 text-right">
                   <button
                     onClick={() => onOpenDetail(category.title)}
-                    className={detailBtnClass}
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-mt bg-[#374037] text-white shadow hover:opacity-95 active:scale-[0.99] transition"
                     style={{ fontSize: 20 }}
                     aria-label={`${category.title}の詳細を表示`}
                   >
@@ -867,13 +868,23 @@ function QA({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button onClick={() => setOpen((v) => !v)} className="w-full px-4 py-3 flex items-start justify-between hover:bg-emerald-50">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full px-4 py-3 flex items-start justify-between hover:bg-emerald-50"
+      >
         <span className="font-medium pr-4 text-left">{q}</span>
         <span className="shrink-0 ml-2">{open ? "?" : "+"}</span>
       </button>
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div key="qa" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: "easeInOut" }} className="overflow-hidden">
+          <motion.div
+            key="qa"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
             <div className="px-4 pb-4 text-sm">{a}</div>
           </motion.div>
         )}
@@ -910,7 +921,7 @@ function OneWordMessageTyping({
 }) {
   // 各文字の出現間隔（ゆっくり）
   const CHAR_STAGGER = 0.07; // 秒
-  const LINE_GAP = 0.6;      // 1行目→2行目の間隔
+  const LINE_GAP = 0.6; // 1行目→2行目の間隔
 
   // 2行目の開始遅延＝1行目の文字数×間隔＋少し間
   const delayLine2 = Array.from(line1).length * CHAR_STAGGER + LINE_GAP;
@@ -938,14 +949,14 @@ function OneWordMessageTyping({
         baseDelay={0}
         charStagger={CHAR_STAGGER}
         className="font-semibold leading-relaxed"
-        style={{ fontSize: 22 }}
+        style={{ fontSize: 19 }}
       />
       <TypingLine
         text={line2}
         baseDelay={delayLine2}
         charStagger={CHAR_STAGGER}
         className="mt-3 font-medium leading-relaxed"
-        style={{ fontSize: 22 }}
+        style={{ fontSize: 19 }}
       />
     </motion.div>
   );
@@ -960,7 +971,7 @@ function TypingLine({
   style,
 }: {
   text: string;
-  baseDelay?: number;   // 行の開始遅延
+  baseDelay?: number; // 行の開始遅延
   charStagger?: number; // 文字ごとの遅延
   className?: string;
   style?: React.CSSProperties;
@@ -986,8 +997,8 @@ function TypingLine({
     },
   };
 
-  // 空白も維持したいので普通の space は   に
-  const chars = Array.from(text).map((ch) => (ch === " " ? " " : ch));
+  // 空白も維持したいので普通の space は &nbsp; に
+  const chars = Array.from(text).map((ch) => (ch === " " ? "\u00A0" : ch));
 
   return (
     <motion.p className={className} style={style} variants={lineVariants}>
