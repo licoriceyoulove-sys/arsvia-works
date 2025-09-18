@@ -14,6 +14,7 @@ import type { Variants } from "framer-motion";
  * - Q&A（アコーディオン）
  * - 【追加】一言メッセージに固定背景画像（パララックス風）
  * - 【追加】各メニューのフルスクリーン詳細モーダル（上半分=ヘッダー＋本文 / 下半分=画像）
+ * - 【追加】各メニューの途中（グループ見出し・各行）にも「詳細」ボタンを設置可能
  */
 
 // ======================= 設定 =======================
@@ -53,8 +54,8 @@ const navItems = [
 ];
 
 /* ======================= 型 ======================= */
-export type MenuItem = { label: string; price: string; note?: string };
-export type MenuGroup = { name: string; items: MenuItem[] };
+export type MenuItem = { label: string; price: string; note?: string; /** この行に詳細ボタンを出したい場合のキー */ detailTitle?: string };
+export type MenuGroup = { name: string; items: MenuItem[]; /** グループ見出しの右側に詳細ボタンを出す場合のキー */ detailTitle?: string };
 export type MenuCategory = {
   title: string;
   description?: string;
@@ -83,47 +84,48 @@ type MenuDetail = {
 const menuDetailMap: Record<string, MenuDetail> = {
   "ドライヘッドスパ": {
     description:
-      "水もオイルも使わないヘッドスパです。\nそのままでもお受けいただけますがお着替えもご用意しております。\n眠りを誘う心地よさをぜひ体験してください。",
+      "水もオイルも使わないヘッドスパです。そのままでもお受けいただけますがお着替えもご用意しております。眠りを誘う心地よさをぜひ体験してください。",
     image: withBase("assets/headSpaImg.jpg"),
     lineHeight: 1.9,
     imageTransform: { scale: 1.08, x: 0, y: -6, objectFit: "cover" },
   },
   "英国式リフレクソロジー": {
     description:
-      "足裏にある、お体の様々な器官へ影響のある反射区を指などを使って刺激していきます。\n「足裏は痛い」というイメージをお持ちの方にこそ、ぜひ味わって頂きたい奥深い心地よさです。",
+      "足裏にある、お体の様々な器官へ影響のある反射区を指などを使って刺激していきます。『足裏は痛い』というイメージをお持ちの方にこそ、ぜひ味わって頂きたい奥深い心地よさです。",
     image: withBase("assets/engRefleImg.jpg"),
     imageTransform: { scale: 1.05, x: 2, y: 0 },
   },
   "ボディケア": {
     description:
-      "服を着たまま、全身をしっかり揉みほぐします。\nオイルなどは苦手、という方にもおすすめです。\nゆったりとした施術着もご用意しております。",
+      "服を着たまま、全身をしっかり揉みほぐします。オイルなどは苦手、という方にもおすすめです。ゆったりとした施術着もご用意しております。",
     image: withBase("assets/bodyCareImg.jpg"),
+  },
+  // ▼『途中の詳細』で使う想定のキー
+  "オイルボディハワイアンロミロミ": {
+    description:
+      "その昔、ハワイの王族や貴族の健康・美容法として用いられてきた贅沢なトリートメントです。ホットストーンも併用し、温めながらほぐしていきます。※50分コースのみホットストーンはついておりません。",
+    image: withBase("assets/romiromiImg.jpg"),
   },
   "オイルボディアロマテラピートリートメント": {
     description:
-      "アロマの香りによるリラクゼーション効果とオイルトリートメントによる相乗効果が期待できます。\nアロマはご体調や気分に合わせてブレンド致します。\n心地良いホットストーン付きです。（ショートコースのみ対象外）",
+      "アロマの香りによるリラクゼーション効果とオイルトリートメントによる相乗効果が期待できます。アロマはご体調や気分に合わせてブレンド致します。心地良いホットストーン付きです。（ショートコースのみ対象外）",
     image: withBase("assets/aromaImg.jpg"),
     imageTransform: { scale: 1.12, y: -4 },
   },
-  "オイルボディハワイアンロミロミ": {
-    description:
-      "その昔、ハワイの王族や貴族の健康・美容法として用いられてきた贅沢なトリートメントです。\nホットストーンも併用し、温めながらほぐしていきます。\n※50分コースのみホットストーンはついておりません。",
-    image: withBase("assets/romiromiImg.jpg"),
-  },
   "インディバ": {
     description:
-      "インディバとは、スペインの物理学者であるホセ・カルベット博士が開発した「高周波温熱機器」です。\n体内温度を上げ、血液やリンパの流れを改善し、免疫・代謝アップに寄与します。",
+      "インディバとは、スペインの物理学者であるホセ・カルベット博士が開発した『高周波温熱機器』です。体内温度を上げ、血液やリンパの流れを改善し、免疫・代謝アップに寄与します。",
     image: withBase("assets/indivaImg.jpg"),
     imageTransform: { scale: 1.06, x: -2, y: 1 },
   },
   "マタニティリフレ": {
     description:
-      "マタニティの方のためのリフレクソロジーです。\nご懐妊直後から、予定日当日までお受け頂けます。\n経験豊富なスタッフが子宮や婦人科系の反射区を外して施術します。\n※同意書に記入をお願いしております。",
+      "マタニティの方のためのリフレクソロジーです。ご懐妊直後から、予定日当日までお受け頂けます。経験豊富なスタッフが子宮や婦人科系の反射区を外して施術します。※同意書に記入をお願いしております。",
     image: withBase("assets/maternityImg.jpg"),
   },
   "マタニティボディ": {
     description:
-      "マタニティの方のためのボディケアです。\nご懐妊直後から、予定日当日までお受け頂けます。\n経験豊富なスタッフが施術を行いますので安心してお受けください。\n※同意書に記入をお願いしております。",
+      "マタニティの方のためのボディケアです。ご懐妊直後から、予定日当日までお受け頂けます。経験豊富なスタッフが施術を行いますので安心してお受けください。※同意書に記入をお願いしております。",
     image: withBase("assets/maternityImg.jpg"),
   },
   "オプション": {
@@ -136,7 +138,8 @@ const menuDetailMap: Record<string, MenuDetail> = {
 
 // 万一辞書にないタイトルでも動くように
 const defaultDetail = (title: string): MenuDetail => ({
-  description: `${title}の詳細は準備中です。\nご希望・お悩みに合わせた施術をご提案します。`,
+  description: `${title}の詳細は準備中です。
+ご希望・お悩みに合わせた施術をご提案します。`,
   image: withBase("assets/light.jpg"),
   lineHeight: 1.9,
 });
@@ -190,7 +193,7 @@ const menuData: MenuCategory[] = [
     title: "マタニティ",
     groups: [
       {
-        name: "リフレクソロジー", items: [
+        name: "リフレクソロジー", detailTitle: "マタニティリフレ", items: [
           { label: "30分", price: "￥4,180" },
           { label: "30分", price: "￥4,680" },
           { label: "60分", price: "￥8,700" },
@@ -198,7 +201,7 @@ const menuData: MenuCategory[] = [
         ]
       },
       {
-        name: "ボディケア", items: [
+        name: "ボディケア", detailTitle: "マタニティボディ", items: [
           { label: "45分", price: "￥6,200" },
           { label: "60分", price: "￥8,150" },
           { label: "90分", price: "￥11,700" },
@@ -217,14 +220,14 @@ const menuData: MenuCategory[] = [
     title: "オイルボディ",
     groups: [
       {
-        name: "ハワイアン ロミロミ", items: [
+        name: "ハワイアン ロミロミ", detailTitle: "オイルボディハワイアンロミロミ", items: [
           { label: "50分", price: "￥7,500" },
           { label: "80分", price: "￥11,520" },
           { label: "110分", price: "￥15,180" },
         ]
       },
       {
-        name: "アロマテラピー トリートメント", items: [
+        name: "アロマテラピー トリートメント", detailTitle: "オイルボディアロマテラピートリートメント", items: [
           { label: "50分", price: "￥7,500" },
           { label: "80分", price: "￥11,520" },
           { label: "110分", price: "￥15,180" },
@@ -771,6 +774,13 @@ function MenuAccordion3({
 
   const groups = normalizeGroups(category);
 
+  // 下部のセクション詳細ボタンを非表示にする対象
+  const HIDE_SECTION_DETAIL = new Set(["オイルボディ", "マタニティ"]);
+  const showSectionDetail = !HIDE_SECTION_DETAIL.has(category.title);
+
+  // デザイン統一用：詳細ボタンのクラス（セクション末尾と同じ）
+  const detailBtnClass = "inline-flex items-center justify-center px-4 py-2 rounded-mt bg-[#374037] text-white shadow hover:opacity-95 active:scale-[0.99] transition";
+
   return (
     <div className="bg-[#C3DBC5] border border-emerald-100/70 overflow-hidden" style={{ marginTop: 0 }}>
       {/* 大カテゴリ */}
@@ -792,15 +802,37 @@ function MenuAccordion3({
             <div className="px-8 text-sm">
               {/* 中カテゴリ（内訳） */}
               {groups.map((grp, gi) => (
-                <div key={(grp.name || "default") + gi}>
+                <div key={(grp.name || "default") + gi} className="pb-2">
                   {grp.name && (
-                    <h4 className="text-[18px] font-bold opacity-70 mt-2">{grp.name}</h4>
+                    <div className="flex items-center justify-between mt-2">
+                      <h4 className="text-[18px] font-bold opacity-70">{grp.name}</h4>
+                      {grp.detailTitle && (
+                        <button
+                          onClick={() => onOpenDetail(grp.detailTitle!)}
+                          className={detailBtnClass}
+                          style={{ fontSize: 14 }}
+                          aria-label={`${grp.detailTitle} の詳細を開く`}
+                        >
+                          メニュー詳細
+                        </button>
+                      )}
+                    </div>
                   )}
                   <ul className="divide-y divide-emerald-50">
                     {grp.items.map((it, idx) => (
-                      <li key={idx} className="flex items-center justify-between py-5 pl-[5.5rem] pr-[1rem]">
-                        <span className="" style={{ fontSize: 18 }}>{it.label}</span>
+                      <li key={idx} className="flex items-center gap-3 py-5 pl-[5.5rem] pr-[1rem]">
+                        <span className="flex-1" style={{ fontSize: 18 }}>{it.label}</span>
                         <span className="font-semibold" style={{ fontSize: 18 }}>{it.price}</span>
+                        {it.detailTitle && (
+                          <button
+                            onClick={() => onOpenDetail(it.detailTitle!)}
+                            className={`${detailBtnClass} ml-3`}
+                            style={{ fontSize: 14 }}
+                            aria-label={`${it.detailTitle} の詳細を開く`}
+                          >
+                            メニュー詳細
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -811,16 +843,18 @@ function MenuAccordion3({
                 <p className="text-xs text-gray-600">{category.description}</p>
               )}
 
-              <div className="p-3 text-right">
-                <button
-                  onClick={() => onOpenDetail(category.title)}
-                  className="inline-flex items-center justify-center px-4 py-2 rounded-mt bg-[#374037] text-white shadow hover:opacity-95 active:scale-[0.99] transition"
-                  style={{ fontSize: 20 }}
-                  aria-label={`${category.title}の詳細を表示`}
-                >
-                  メニュー詳細
-                </button>
-              </div>
+              {showSectionDetail && (
+                <div className="p-3 text-right">
+                  <button
+                    onClick={() => onOpenDetail(category.title)}
+                    className={detailBtnClass}
+                    style={{ fontSize: 20 }}
+                    aria-label={`${category.title}の詳細を表示`}
+                  >
+                    メニュー詳細
+                  </button>
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -952,8 +986,8 @@ function TypingLine({
     },
   };
 
-  // 空白も維持したいので普通の space は &nbsp; に
-  const chars = Array.from(text).map((ch) => (ch === " " ? "\u00A0" : ch));
+  // 空白も維持したいので普通の space は   に
+  const chars = Array.from(text).map((ch) => (ch === " " ? " " : ch));
 
   return (
     <motion.p className={className} style={style} variants={lineVariants}>
