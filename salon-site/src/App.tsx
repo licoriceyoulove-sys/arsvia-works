@@ -13,7 +13,7 @@ import type { Variants } from "framer-motion";
  * - 店舗情報（営業時間/定休日/所在地/アクセス/Google Map リンク）
  * - Q&A（アコーディオン）
  * - 【追加】一言メッセージに固定背景画像（パララックス風）
- * - 【追加】各メニューのフルスクリーン詳細モーダル
+ * - 【追加】各メニューのフルスクリーン詳細モーダル（上半分=ヘッダー＋本文 / 下半分=画像）
  */
 
 // ======================= 設定 =======================
@@ -62,63 +62,86 @@ export type MenuCategory = {
   groups?: MenuGroup[]; // 新規：中カテゴリ（内訳）
 };
 
-// メニュー詳細：説明文＆画像（必要に応じて文言・画像を差し替えてください）
-const menuDetailMap: Record<string, { description: string; image: string }> = {
+/** 画像のズーム＆表示位置調整用（% 指定のパン＋scale） */
+type ImageTransform = {
+  scale?: number;                 // 1 = 等倍
+  x?: number;                     // 左右移動（%）。正=右、負=左
+  y?: number;                     // 上下移動（%）。正=下、負=上
+  objectFit?: "cover" | "contain";
+  objectPosition?: string;        // 例: "center top"
+};
+
+/** 詳細データ（行間／画像調整に対応） */
+type MenuDetail = {
+  description: string;
+  image: string;
+  lineHeight?: number;            // 例: 1.9
+  imageTransform?: ImageTransform;
+};
+
+// メニュー詳細（必要に応じて差し替え）
+const menuDetailMap: Record<string, MenuDetail> = {
   "ドライヘッドスパ": {
     description:
-      "水もオイルも使わないヘッドスパです。そのままでもお受けいただけますがお着替えもご用意しております。眠りを誘う心地よさをぜひ体験してください。",
+      "水もオイルも使わないヘッドスパです。\nそのままでもお受けいただけますがお着替えもご用意しております。\n眠りを誘う心地よさをぜひ体験してください。",
     image: withBase("assets/headSpaImg.jpg"),
+    lineHeight: 1.9,
+    imageTransform: { scale: 1.08, x: 0, y: -6, objectFit: "cover" },
   },
   "英国式リフレクソロジー": {
     description:
-      "足裏にある、お体の様々な器官へ影響のある反射区を指などを使って刺激していきます。足裏は痛いというイメージをお持ちの方にこそ、ぜひ味わって頂きたい奥深い心地よさです。",
+      "足裏にある、お体の様々な器官へ影響のある反射区を指などを使って刺激していきます。\n「足裏は痛い」というイメージをお持ちの方にこそ、ぜひ味わって頂きたい奥深い心地よさです。",
     image: withBase("assets/engRefleImg.jpg"),
+    imageTransform: { scale: 1.05, x: 2, y: 0 },
   },
   "ボディケア": {
     description:
-      "服を着たまま、全身をしっかり揉みほぐします。オイルなどは苦手、という方にもおすすめです。ゆったりとした施術着もご用意しております。",
+      "服を着たまま、全身をしっかり揉みほぐします。\nオイルなどは苦手、という方にもおすすめです。\nゆったりとした施術着もご用意しております。",
     image: withBase("assets/bodyCareImg.jpg"),
   },
   "オイルボディアロマテラピートリートメント": {
     description:
-      "アロマの香りによるリラクゼーション効果とオイルトリートメントによる相乗効果が期待できます。アロマはご体調や気分に合わせてブレンド致します。心地良いホットストーン付きです。ショートコースのみホットストーンはついておりません。",
+      "アロマの香りによるリラクゼーション効果とオイルトリートメントによる相乗効果が期待できます。\nアロマはご体調や気分に合わせてブレンド致します。\n心地良いホットストーン付きです。（ショートコースのみ対象外）",
     image: withBase("assets/aromaImg.jpg"),
+    imageTransform: { scale: 1.12, y: -4 },
   },
-    "オイルボディハワイアンロミロミ": {
+  "オイルボディハワイアンロミロミ": {
     description:
-      "その昔、ハワイの王族や貴族の健康・美容法として用いられてきた贅沢なトリートメントです。ホットストーンも併用し、温めながらほぐしていきます。※50分コースのみホットストーンはついておりません。",
+      "その昔、ハワイの王族や貴族の健康・美容法として用いられてきた贅沢なトリートメントです。\nホットストーンも併用し、温めながらほぐしていきます。\n※50分コースのみホットストーンはついておりません。",
     image: withBase("assets/romiromiImg.jpg"),
   },
   "インディバ": {
     description:
-      "インディバとは、スペインの物理学者であるホセ・カルベット博士が開発した「高周波温熱機器」です。通常、外部からは暖めることの出来ない身体内部に電磁波エネルギーを利用して摩擦熱を発生させ体内温度を上げることによって血液やリンパの流れを改善し、免疫や代謝アップに大きな力を発揮します。",
+      "インディバとは、スペインの物理学者であるホセ・カルベット博士が開発した「高周波温熱機器」です。\n体内温度を上げ、血液やリンパの流れを改善し、免疫・代謝アップに寄与します。",
     image: withBase("assets/indivaImg.jpg"),
+    imageTransform: { scale: 1.06, x: -2, y: 1 },
   },
   "マタニティリフレ": {
     description:
-      "マタニティの方のためのリフレクソロジーです。ご懐妊直後から、予定日当日までお受け頂けます。マタニティコースは経験豊富なベテランスタッフが子宮や婦人科系の反射区を外して施術を行います。※同意書に記入をお願いしております。",
+      "マタニティの方のためのリフレクソロジーです。\nご懐妊直後から、予定日当日までお受け頂けます。\n経験豊富なスタッフが子宮や婦人科系の反射区を外して施術します。\n※同意書に記入をお願いしております。",
     image: withBase("assets/maternityImg.jpg"),
   },
-    "マタニティボディ": {
+  "マタニティボディ": {
     description:
-      "マタニティの方のためのボディケアです。ご懐妊直後から、予定日当日までお受け頂けます。マタニティコースは経験豊富なベテランスタッフが施術を行いますので安心してお受けください。※同意書に記入をお願いしております。",
+      "マタニティの方のためのボディケアです。\nご懐妊直後から、予定日当日までお受け頂けます。\n経験豊富なスタッフが施術を行いますので安心してお受けください。\n※同意書に記入をお願いしております。",
     image: withBase("assets/maternityImg.jpg"),
   },
   "オプション": {
     description:
       "ヘッド・ハンド・延長など、お好みに合わせて気になる部位をメインコースにプラスできます。",
     image: withBase("assets/green_01.jpg"),
+    imageTransform: { scale: 1, x: 0, y: 0, objectFit: "contain" },
   },
 };
 
 // 万一辞書にないタイトルでも動くように
-const defaultDetail = (title: string) => ({
-  description: `${title}の詳細は準備中です。ご希望・お悩みに合わせた施術をご提案します。`,
+const defaultDetail = (title: string): MenuDetail => ({
+  description: `${title}の詳細は準備中です。\nご希望・お悩みに合わせた施術をご提案します。`,
   image: withBase("assets/light.jpg"),
+  lineHeight: 1.9,
 });
 
 /* ======================= メニュー（サンプル兼本番） ======================= */
-/** 画像から起こした内容を groups 付きに再構成（※一部は items のままでも動作します） */
 const menuData: MenuCategory[] = [
   // 左上
   {
@@ -234,46 +257,14 @@ const menuData: MenuCategory[] = [
   {
     title: "オプション",
     groups: [
-      {
-        name: "インディバ", items: [
-          { label: "30分", price: "￥5,000" },
-        ]
-      },
-      {
-        name: "オイルボディ", items: [
-          { label: "30分", price: "￥4,600" },
-        ]
-      },
-      {
-        name: "パウダーリフレ", items: [
-          { label: "30分", price: "￥4,000" },
-        ]
-      },
-      {
-        name: "オイルリフレ", items: [
-          { label: "30分", price: "￥4,500" },
-        ]
-      },
-      {
-        name: "ハンドリフレ", items: [
-          { label: "20分", price: "￥2,680" },
-        ]
-      },
-      {
-        name: "首肩リフレ", items: [
-          { label: "10分", price: "￥1,380" },
-        ]
-      },
-      {
-        name: "ヘッド", items: [
-          { label: "20分", price: "￥2,750" },
-        ]
-      },
-      {
-        name: "ボディケア", items: [
-          { label: "30分", price: "￥3,950" },
-        ]
-      },
+      { name: "インディバ", items: [{ label: "30分", price: "￥5,000" }] },
+      { name: "オイルボディ", items: [{ label: "30分", price: "￥4,600" }] },
+      { name: "パウダーリフレ", items: [{ label: "30分", price: "￥4,000" }] },
+      { name: "オイルリフレ", items: [{ label: "30分", price: "￥4,500" }] },
+      { name: "ハンドリフレ", items: [{ label: "20分", price: "￥2,680" }] },
+      { name: "首肩リフレ", items: [{ label: "10分", price: "￥1,380" }] },
+      { name: "ヘッド", items: [{ label: "20分", price: "￥2,750" }] },
+      { name: "ボディケア", items: [{ label: "30分", price: "￥3,950" }] },
     ],
   },
 ];
@@ -299,7 +290,9 @@ export default function RelaxationSalonSite() {
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const [deferSections, setDeferSections] = useState(false);
   const [openMenuTitle, setOpenMenuTitle] = useState<string | null>(null); // 同時展開は1つのみ
-  const [detail, setDetail] = useState<{ title: string; description: string; image: string } | null>(null);
+
+  // ★詳細（上半分=ヘッダー+本文／下半分=画像）
+  const [detail, setDetail] = useState<(MenuDetail & { title: string }) | null>(null);
   const openDetail = (title: string) => {
     const d = menuDetailMap[title] ?? defaultDetail(title);
     setDetail({ title, ...d });
@@ -338,9 +331,8 @@ export default function RelaxationSalonSite() {
         setIndex(next);
         return;
       }
-      if (nextSrc && loadedMap[nextSrc]) {
-        setIndex(next);
-      } else if (nextSrc) {
+      if (nextSrc && loadedMap[nextSrc]) setIndex(next);
+      else if (nextSrc) {
         const img = new Image();
         img.src = nextSrc;
         const fallback = setTimeout(() => setIndex(next), 2000);
@@ -565,7 +557,7 @@ export default function RelaxationSalonSite() {
         )}
       </main>
 
-      {/* ===== Menu Detail: Fullscreen ===== */}
+      {/* ===== Menu Detail: Fullscreen（★フェード／上半分=ヘッダー+本文・下半分=画像） ===== */}
       <AnimatePresence>
         {detail && (
           <>
@@ -577,54 +569,66 @@ export default function RelaxationSalonSite() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.25, ease: SOFT_EASE }}
+              transition={{ duration: 0.45, ease: SOFT_EASE }}
               onClick={() => setDetail(null)}
             />
-            {/* 本体（フルスクリーン） */}
+
+            {/* 本体：フルスクリーン（フェードのみ） */}
             <motion.div
-              className="fixed inset-0 z-[71] flex flex-col bg-white"
+              className="fixed inset-0 z-[71] grid grid-rows-2"
               role="dialog"
               aria-modal="true"
               aria-label={`${detail.title}の詳細`}
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ duration: 0.35, ease: SOFT_EASE }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, ease: SOFT_EASE }}
+              style={{ backgroundColor: "#374037" }}  // 全体の基調色（落ち着いた緑）
             >
-              {/* ヘッダー：メニュー名 + × */}
-              <div
-                className="relative flex items-center justify-center h-14 sm:h-16 border-b border-black/10"
-                style={{ paddingTop: "env(safe-area-inset-top)" }}
-              >
-                <h3 className="text-base sm:text-lg font-semibold">{detail.title}</h3>
-                <button
-                  onClick={() => setDetail(null)}
-                  aria-label="閉じる"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-black/5 active:scale-[0.98] transition"
+              {/* === 上半分：ヘッダー＋本文 === */}
+              <div className="min-h-0 flex flex-col">
+                {/* ヘッダー（本文と同色の緑） */}
+                <div
+                  className="relative flex items-center justify-center h-14 sm:h-16 border-b border-black/10"
+                  style={{ paddingTop: "env(safe-area-inset-top)", backgroundColor: "#374037", color: "#FFF" }}
                 >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
+                  <h3 className="text-base sm:text-lg font-semibold">{detail.title}</h3>
+                  <button
+                    onClick={() => setDetail(null)}
+                    aria-label="閉じる"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-black/5 active:scale-[0.98] transition"
+                    style={{ color: "#FFF" }}
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
 
-              {/* コンテンツ：上半分＝説明（#374037/白文字）、下半分＝画像 */}
-              <div className="flex-1 grid grid-rows-2 min-h-0">
-                {/* 上半分：説明 */}
-                <div className="bg-[#374037] text-white p-5 sm:p-8 overflow-y-auto">
-                  <p className="whitespace-pre-wrap leading-relaxed text-sm sm:text-base">
+                {/* 本文（中央揃え／任意改行／行間可変） */}
+                <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4">
+                  <p
+                    className="text-center whitespace-pre-line text-sm sm:text-base"
+                    style={{ lineHeight: detail.lineHeight ?? 1.9, color: "#FFF" }}
+                  >
                     {detail.description}
                   </p>
                 </div>
+              </div>
 
-                {/* 下半分：画像 */}
-                <div className="relative overflow-hidden">
-                  <img
-                    src={detail.image}
-                    alt={`${detail.title}のイメージ`}
-                    className="absolute inset-0 w-full h-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
+              {/* === 下半分：イメージ画像（ズーム・位置調整可） === */}
+              <div className="relative overflow-hidden">
+                <img
+                  src={detail.image}
+                  alt={`${detail.title}のイメージ`}
+                  className="absolute inset-0 w-full h-full"
+                  style={{
+                    objectFit: detail.imageTransform?.objectFit ?? "cover",
+                    objectPosition: detail.imageTransform?.objectPosition,
+                    transform: `translate(${detail.imageTransform?.x ?? 0}%, ${detail.imageTransform?.y ?? 0}%) scale(${detail.imageTransform?.scale ?? 1})`,
+                    transformOrigin: "center center",
+                  }}
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
             </motion.div>
           </>
@@ -943,7 +947,7 @@ function TypingLine({
       opacity: 1,
       transition: {
         duration: 0.28,
-        ease: "easeOut", // 型安全なプリセット
+        ease: "easeOut",
       },
     },
   };
