@@ -3,6 +3,24 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu as MenuIcon, X } from "lucide-react";
 import type { Variants } from "framer-motion";
 
+function useImageAspectRatio(src?: string) {
+  const [ratio, setRatio] = React.useState<number | null>(null); // ratio = width / height
+  React.useEffect(() => {
+    if (!src) { setRatio(null); return; }
+    const img = new Image();
+    img.src = src;
+    const apply = () => {
+      if (img.naturalWidth && img.naturalHeight) {
+        setRatio(img.naturalWidth / img.naturalHeight);
+      }
+    };
+    if (img.complete) apply();
+    else img.onload = apply;
+    return () => { img.onload = null; };
+  }, [src]);
+  return ratio;
+}
+
 /**
  * リラクゼーションサロンの単一ページサイト（スマホ優先）
  * 変更点：
@@ -16,7 +34,7 @@ import type { Variants } from "framer-motion";
  * - 【追加】各メニューのフルスクリーン詳細モーダル（上半分=ヘッダー＋本文 / 下半分=画像）
  */
 
- // ======================= 設定 =======================
+// ======================= 設定 =======================
 const COMPANY_NAME = "";
 const RESERVE_URL = "https://b.hpr.jp/kr/hp/H000170177";
 
@@ -152,7 +170,8 @@ const menuData: MenuCategory[] = [
   {
     title: "ドライヘッドスパ",
     groups: [
-      { name: "", items: [
+      {
+        name: "", items: [
           { label: "30分", price: "￥3,840" },
           { label: "50分", price: "￥6,100" },
         ]
@@ -162,7 +181,8 @@ const menuData: MenuCategory[] = [
   {
     title: "英国式リフレクソロジー",
     groups: [
-      { name: "", items: [
+      {
+        name: "", items: [
           { label: "45分", price: "￥5,980" },
           { label: "60分", price: "￥8,500" },
           { label: "90分", price: "￥11,940" },
@@ -177,7 +197,8 @@ const menuData: MenuCategory[] = [
   {
     title: "ボディケア",
     groups: [
-      { name: "", items: [
+      {
+        name: "", items: [
           { label: "60分", price: "￥7,880" },
           { label: "90分", price: "￥11,340" },
           { label: "120分", price: "￥14,490" },
@@ -192,7 +213,8 @@ const menuData: MenuCategory[] = [
     title: "マタニティ",
     hideCategoryDetail: true,
     groups: [
-      { name: "リフレクソロジー",
+      {
+        name: "リフレクソロジー",
         items: [
           { label: "30分", price: "￥4,180" },
           { label: "30分", price: "￥4,680" },
@@ -201,7 +223,8 @@ const menuData: MenuCategory[] = [
         ],
         detailTarget: "マタニティリフレ",
       },
-      { name: "ボディケア",
+      {
+        name: "ボディケア",
         items: [
           { label: "45分", price: "￥6,200" },
           { label: "60分", price: "￥8,150" },
@@ -221,7 +244,8 @@ const menuData: MenuCategory[] = [
     title: "オイルボディ",
     hideCategoryDetail: true,
     groups: [
-      { name: "ハワイアン ロミロミ",
+      {
+        name: "ハワイアン ロミロミ",
         items: [
           { label: "50分", price: "￥7,500" },
           { label: "80分", price: "￥11,520" },
@@ -229,7 +253,8 @@ const menuData: MenuCategory[] = [
         ],
         detailTarget: "オイルボディハワイアンロミロミ",
       },
-      { name: "アロマテラピー トリートメント",
+      {
+        name: "アロマテラピー トリートメント",
         items: [
           { label: "50分", price: "￥7,500" },
           { label: "80分", price: "￥11,520" },
@@ -245,7 +270,8 @@ const menuData: MenuCategory[] = [
   {
     title: "インディバ",
     groups: [
-      { name: "", items: [
+      {
+        name: "", items: [
           { label: "60分", price: "￥9,750" },
           { label: "90分", price: "￥14,040" },
           { label: "120分", price: "￥17,940" },
@@ -292,6 +318,7 @@ export default function RelaxationSalonSite() {
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const [deferSections, setDeferSections] = useState(false);
   const [openMenuTitle, setOpenMenuTitle] = useState<string | null>(null); // 同時展開は1つのみ
+  const msgRatio = useImageAspectRatio(messageBg);
 
   // ★詳細（上半分=ヘッダー+本文／下半分=画像）
   const [detail, setDetail] = useState<(MenuDetail & { title: string }) | null>(null);
@@ -451,7 +478,7 @@ export default function RelaxationSalonSite() {
         {deferSections && (
           <>
             {/* 一言メッセージ（中央配置・広めの領域／固定背景） */}
-            <Section id="message" title="">
+            {/* <Section id="message" title="">
               <div
                 className="relative px-5 py-12 sm:py-16 flex items-center justify-center"
                 style={{
@@ -459,7 +486,7 @@ export default function RelaxationSalonSite() {
                   backgroundColor: "#C3DBC5",
                   backgroundImage: messageBg ? `url(${messageBg})` : undefined,
                   backgroundSize: "contain",
-                  backgroundPosition: "center",
+                  // backgroundPosition: "center",
                   backgroundRepeat: "no-repeat",
                   backgroundAttachment: messageBg ? ("fixed" as const) : undefined,
                 }}
@@ -469,6 +496,26 @@ export default function RelaxationSalonSite() {
                     line1="「来てよかった」"
                     line2="そう言って頂けるサロンであるために"
                   />
+                </div>
+              </div>
+            </Section> */}
+            <Section id="message" title="">
+              <div
+                className="relative w-full bg-[#C3DBC5] bg-no-repeat bg-center bg-contain"
+                style={{
+                  // 画像の幅/高さで自動計算（比率が未取得の瞬間は16/9で仮置き）
+                  aspectRatio: msgRatio ?? 16 / 9,
+                  backgroundImage: messageBg ? `url(${messageBg})` : undefined,
+                }}
+              >
+                {/* テキストは高さに影響を与えないよう絶対配置に移動 */}
+                <div className="absolute inset-0 flex items-center justify-center px-5 py-12 sm:py-16">
+                  <div className="relative z-10 w-full text-white" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.35)" }}>
+                    <OneWordMessageTyping
+                      line1="「来てよかった」"
+                      line2="そう言って頂けるサロンであるために"
+                    />
+                  </div>
                 </div>
               </div>
             </Section>
@@ -704,7 +751,7 @@ function Section({
     margin: "0px 0px -15% 0px",
   };
   return (
-    <section id={id} className="scroll-mt-20 mt-10">
+    <section id={id} className="scroll-mt-20 mb-10">
       {/* タイトルが先に浮かび上がる */}
       {title && (
         <div className="mb-9">
