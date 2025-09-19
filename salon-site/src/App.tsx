@@ -721,7 +721,7 @@ export default function RelaxationSalonSite() {
                 <div className="p-4 pt-12">
                   <div className="grid grid-cols-2 gap-2">
                     <a href="tel:0123456789" className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-white/80 shadow hover:bg-white">電話</a>
-                    <a href={RESERVE_URL} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg:white/80 shadow hover:bg-white">ネット予約</a>
+                    <a href={RESERVE_URL} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-white/80 shadow hover:bg-white">ネット予約</a>
                   </div>
                 </div>
                 <button aria-label="メニューを閉じる" className="absolute inset-0 -z-10" onClick={() => setMenuOpen(false)} tabIndex={-1} />
